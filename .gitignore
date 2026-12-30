@@ -1,0 +1,6 @@
+node_modules/
+config.js
+.env
+凭据.md
+.vercel
+.DS_Store
