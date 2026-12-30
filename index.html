@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>智能任务管理系统</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --card: #ffffff;
+    --text: #1f2329;
+    --text-2: #6b7280;
+    --border: #e5e7eb;
+    --primary: #2b6cf6;
+    --primary-hover: #1f5ae0;
+    --high: #ef4444;
+    --mid: #f59e0b;
+    --low: #10b981;
+    --shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 8px 24px rgba(16, 24, 40, .06);
+  }
+  html[data-theme="dark"] {
+    --bg: #14161a;
+    --card: #1d2026;
+    --text: #e8eaed;
+    --text-2: #9aa1ac;
+    --border: #2c313a;
+    --primary: #4d86ff;
+    --primary-hover: #3d78f5;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    transition: background .25s, color .25s;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 48px 20px 80px; }
+
+  header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+  h1 { font-size: 24px; margin: 0 0 6px; letter-spacing: .3px; }
+  .sub { font-size: 13px; color: var(--text-2); margin: 0; }
+
+  .theme-btn {
+    flex: none; width: 38px; height: 38px; border-radius: 10px; cursor: pointer;
+    border: 1px solid var(--border); background: var(--card); color: var(--text-2);
+    font-size: 16px; line-height: 1; display: grid; place-items: center;
+    transition: all .2s;
+  }
+  .theme-btn:hover { color: var(--primary); border-color: var(--primary); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    box-shadow: var(--shadow); transition: background .25s, border-color .25s;
+  }
+
+  .banner {
+    display: none; margin-bottom: 16px; padding: 11px 14px; border-radius: 10px;
+    font-size: 13px; line-height: 1.6;
+    background: rgba(245, 158, 11, .12); color: #92400e; border: 1px solid rgba(245, 158, 11, .3);
+  }
+  html[data-theme="dark"] .banner { color: #fbbf24; }
+
+  /* 统计 */
+  .stats { display: flex; gap: 10px; margin-bottom: 16px; }
+  .stat {
+    flex: 1; padding: 14px 16px; text-align: center;
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+  }
+  .stat b { display: block; font-size: 20px; margin-bottom: 4px; }
+  .stat span { font-size: 12px; color: var(--text-2); }
+
+  /* 添加区 */
+  .add { display: flex; gap: 10px; padding: 16px; margin-bottom: 18px; }
+  input[type="text"] {
+    flex: 1; min-width: 0; height: 44px; padding: 0 14px; font-size: 14px;
+    color: var(--text); background: transparent; border: 1px solid var(--border);
+    border-radius: 10px; outline: none; transition: border-color .2s, box-shadow .2s;
+    font-family: inherit;
+  }
+  input[type="text"]:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(43,108,246,.12); }
+  select, .add button {
+    height: 44px; border-radius: 10px; font-size: 14px; font-family: inherit;
+    border: 1px solid var(--border); background: transparent; color: var(--text);
+    padding: 0 12px; cursor: pointer; outline: none;
+  }
+  select:focus { border-color: var(--primary); }
+  .add button {
+    padding: 0 22px; border: none; background: var(--primary); color: #fff; font-weight: 500;
+    transition: background .2s, transform .1s;
+  }
+  .add button:hover { background: var(--primary-hover); }
+  .add button:active { transform: scale(.98); }
+  .add button:disabled { opacity: .6; cursor: not-allowed; }
+
+  /* 筛选 */
+  .filters { display: flex; gap: 8px; margin-bottom: 14px; }
+  .filters button {
+    height: 34px; padding: 0 15px; border-radius: 999px; cursor: pointer; font-family: inherit;
+    font-size: 13px; border: 1px solid var(--border); background: var(--card); color: var(--text-2);
+    transition: all .18s;
+  }
+  .filters button:hover { color: var(--text); }
+  .filters button.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+  /* 列表 */
+  ul { list-style: none; margin: 0; padding: 0; }
+  li.item {
+    display: flex; align-items: center; gap: 12px; padding: 14px 16px; margin-bottom: 10px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    box-shadow: var(--shadow);
+  }
+  .check {
+    flex: none; width: 22px; height: 22px; border-radius: 6px; cursor: pointer;
+    border: 1.5px solid var(--border); background: transparent; color: transparent;
+    font-size: 13px; line-height: 1; display: grid; place-items: center; padding: 0;
+    transition: all .18s;
+  }
+  .check:hover { border-color: var(--primary); }
+  .done .check { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+  .title { flex: 1; min-width: 0; font-size: 14.5px; line-height: 1.5; word-break: break-all; }
+  .done .title {
+    text-decoration: line-through;
+    text-decoration-thickness: 1.5px;
+    text-decoration-color: var(--text-2);
+    color: var(--text-2);
+  }
+
+  .tag {
+    flex: none; font-size: 12px; padding: 3px 9px; border-radius: 6px; font-weight: 500;
+    border: 1px solid transparent;
+  }
+  .tag.high { color: var(--high); background: rgba(239,68,68,.10); border-color: rgba(239,68,68,.22); }
+  .tag.mid  { color: var(--mid);  background: rgba(245,158,11,.12); border-color: rgba(245,158,11,.25); }
+  .tag.low  { color: var(--low);  background: rgba(16,185,129,.12); border-color: rgba(16,185,129,.25); }
+
+  .time { flex: none; font-size: 12px; color: var(--text-2); width: 86px; text-align: right; }
+
+  .del {
+    flex: none; width: 30px; height: 30px; border-radius: 8px; cursor: pointer;
+    border: none; background: transparent; color: var(--text-2); font-size: 15px;
+    display: grid; place-items: center; transition: all .18s;
+  }
+  .del:hover { background: rgba(239,68,68,.12); color: var(--high); }
+
+  .empty { text-align: center; padding: 56px 20px; color: var(--text-2); font-size: 14px; }
+  .empty .emoji { font-size: 34px; display: block; margin-bottom: 12px; opacity: .55; }
+
+  /* 提示 */
+  #toast {
+    position: fixed; left: 50%; bottom: 36px; transform: translate(-50%, 20px);
+    padding: 11px 18px; border-radius: 10px; font-size: 13.5px; color: #fff;
+    background: #ef4444; opacity: 0; pointer-events: none; transition: all .25s;
+    box-shadow: 0 8px 24px rgba(0,0,0,.18); max-width: 86vw;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 560px) {
+    .wrap { padding: 28px 14px 60px; }
+    .add { flex-wrap: wrap; }
+    input[type="text"] { flex: 1 1 100%; }
+    select { flex: 1; }
+    .add button { flex: 1; }
+    .time { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>智能任务管理系统</h1>
+      <p class="sub">Node.js + Supabase 全栈 · 数据云端共享</p>
+    </div>
+    <button class="theme-btn" id="themeBtn" title="切换深色 / 浅色模式">🌙</button>
+  </header>
+
+  <div class="banner" id="banner"></div>
+
+  <section class="stats">
+    <div class="stat"><b id="statTotal">0</b><span>总任务</span></div>
+    <div class="stat"><b id="statDone">0</b><span>已完成</span></div>
+    <div class="stat"><b id="statRate">0%</b><span>完成率</span></div>
+  </section>
+
+  <form class="add card" id="addForm">
+    <input type="text" id="titleInput" placeholder="要做什么？输入任务标题…" maxlength="200" autocomplete="off" />
+    <select id="prioritySelect" title="优先级">
+      <option value="高">高优先级</option>
+      <option value="中" selected>中优先级</option>
+      <option value="低">低优先级</option>
+    </select>
+    <button type="submit" id="addBtn">添加任务</button>
+  </form>
+
+  <nav class="filters" id="filters">
+    <button data-p="" class="active">全部</button>
+    <button data-p="高">高</button>
+    <button data-p="中">中</button>
+    <button data-p="低">低</button>
+  </nav>
+
+  <ul id="list"></ul>
+  <div class="empty" id="empty" hidden><span class="emoji">🗒️</span>还没有任务，先添加一个吧</div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  const $ = (s) => document.querySelector(s);
+  const listEl = $('#list');
+  const emptyEl = $('#empty');
+  const bannerEl = $('#banner');
+  const toastEl = $('#toast');
+
+  let tasks = [];
+  let filter = '';
+
+  // ---------- 工具 ----------
+  let toastTimer = null;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+  }
+
+  function fmtTime(iso) {
+    const d = new Date(iso);
+    if (isNaN(d)) return '';
+    const p = (n) => String(n).padStart(2, '0');
+    const sameDay = new Date().toDateString() === d.toDateString();
+    return sameDay
+      ? `${p(d.getHours())}:${p(d.getMinutes())}`
+      : `${d.getMonth() + 1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  }
+
+  async function api(url, options = {}) {
+    const res = await fetch(url, {
+      headers: { 'Content-Type': 'application/json' },
+      ...options,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `请求失败（${res.status}）`);
+    return data;
+  }
+
+  // ---------- 渲染 ----------
+  function render() {
+    const shown = filter ? tasks.filter((t) => t.priority === filter) : tasks;
+
+    listEl.innerHTML = shown.map((t) => `
+      <li class="item ${t.completed ? 'done' : ''}" data-id="${t.id}">
+        <button class="check" data-act="toggle" title="${t.completed ? '标记为未完成' : '标记为已完成'}">✓</button>
+        <span class="title">${escapeHtml(t.title)}</span>
+        <span class="tag ${t.priority === '高' ? 'high' : t.priority === '中' ? 'mid' : 'low'}">${t.priority}</span>
+        <span class="time">${fmtTime(t.created_at)}</span>
+        <button class="del" data-act="delete" title="删除任务">✕</button>
+      </li>
+    `).join('');
+
+    emptyEl.hidden = shown.length > 0;
+
+    const total = tasks.length;
+    const done = tasks.filter((t) => t.completed).length;
+    $('#statTotal').textContent = total;
+    $('#statDone').textContent = done;
+    $('#statRate').textContent = total ? Math.round((done / total) * 100) + '%' : '0%';
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  // ---------- 数据操作 ----------
+  async function load() {
+    try {
+      tasks = await api('/api/tasks');
+      render();
+    } catch (e) {
+      toast(e.message);
+    }
+  }
+
+  $('#addForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = $('#titleInput');
+    const title = input.value.trim();
+    if (!title) { toast('请先输入任务标题'); input.focus(); return; }
+
+    const btn = $('#addBtn');
+    btn.disabled = true;
+    try {
+      await api('/api/tasks', {
+        method: 'POST',
+        body: JSON.stringify({ title, priority: $('#prioritySelect').value }),
+      });
+      input.value = '';
+      input.focus();
+      await load();
+    } catch (err) {
+      toast(err.message);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  listEl.addEventListener('click', async (e) => {
+    const btn = e.target.closest('button[data-act]');
+    if (!btn) return;
+    const li = btn.closest('li');
+    const id = li.dataset.id;
+    const task = tasks.find((t) => String(t.id) === String(id));
+    if (!task) return;
+
+    if (btn.dataset.act === 'toggle') {
+      try {
+        const updated = await api(`/api/tasks/${id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ completed: !task.completed }),
+        });
+        Object.assign(task, updated);
+        render();
+      } catch (err) {
+        toast(err.message);
+      }
+    }
+
+    if (btn.dataset.act === 'delete') {
+      try {
+        await api(`/api/tasks/${id}`, { method: 'DELETE' });
+        tasks = tasks.filter((t) => String(t.id) !== String(id));
+        render();
+        toast('任务已删除');
+      } catch (err) {
+        toast(err.message);
+      }
+    }
+  });
+
+  $('#filters').addEventListener('click', (e) => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    filter = btn.dataset.p;
+    [...$('#filters').children].forEach((b) => b.classList.toggle('active', b === btn));
+    render();
+  });
+
+  // ---------- 主题 ----------
+  const themeBtn = $('#themeBtn');
+  function applyTheme(mode) {
+    document.documentElement.dataset.theme = mode;
+    themeBtn.textContent = mode === 'dark' ? '☀️' : '🌙';
+    localStorage.setItem('tm-theme', mode);
+  }
+  applyTheme(localStorage.getItem('tm-theme') || 'light');
+  themeBtn.addEventListener('click', () => {
+    applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+  });
+
+  // ---------- 启动 ----------
+  (async () => {
+    try {
+      const cfg = await api('/api/config');
+      if (cfg.mode === 'memory') {
+        bannerEl.style.display = 'block';
+        bannerEl.innerHTML = '当前为「内存模式」：功能可正常体验，但服务重启后数据会丢失。配置 Supabase 密钥后重启即切换为数据库模式。';
+      }
+    } catch (e) { /* 忽略 */ }
+    load();
+  })();
+</script>
+</body>
+</html>
